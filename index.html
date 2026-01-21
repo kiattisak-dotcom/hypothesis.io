@@ -3,142 +3,210 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Public Health Hypothesis Game</title>
+    <title>Hypothesis Hero: Pro Knowledge</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
-        body { font-family: 'Tahoma', sans-serif; background-color: #f0f2f5; display: flex; justify-content: center; padding: 20px; }
-        .card { background: white; width: 100%; max-width: 500px; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        h2 { color: #1a73e8; text-align: center; margin-top: 0; }
-        .status-bar { display: flex; justify-content: space-between; background: #e8f0fe; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-weight: bold; }
-        .instruction { font-size: 0.9em; color: #555; margin-bottom: 15px; background: #fff3cd; padding: 10px; border-left: 4px solid #ffc107; }
-        .step-btn { display: block; width: 100%; padding: 12px; margin: 8px 0; background: #fff; border: 2px solid #dee2e6; border-radius: 6px; cursor: pointer; text-align: left; transition: 0.2s; font-size: 0.95em; }
-        .step-btn:hover { border-color: #1a73e8; background: #f8f9fa; }
-        .step-btn.correct { background: #d4edda; border-color: #28a745; color: #155724; }
-        .step-btn.wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; }
-        #message { text-align: center; font-weight: bold; margin-top: 15px; min-height: 24px; }
-        .decision-box { display: none; margin-top: 20px; padding-top: 20px; border-top: 2px dashed #ccc; }
-        .btn-action { background: #1a73e8; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; width: 100%; margin-top: 10px; font-size: 1em; }
-        .btn-restart { background: #6c757d; margin-top: 20px; }
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap');
+        
+        :root {
+            --primary-purple: #673ab7;
+            --deep-purple: #311b92;
+            --light-purple: #f3e5f5;
+            --success: #2e7d32;
+            --error: #c62828;
+        }
+
+        body { font-family: 'Sarabun', sans-serif; background-color: #f8f9fa; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .card { background: white; width: 100%; max-width: 650px; padding: 40px; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-top: 10px solid var(--primary-purple); box-sizing: border-box; }
+        
+        #setup-zone, #game-zone, #quiz-zone, #result-zone, #knowledge-zone { display: none; }
+        .active { display: block !important; }
+
+        h2 { color: var(--deep-purple); text-align: center; }
+        h3 { color: var(--primary-purple); border-bottom: 2px solid var(--light-purple); padding-bottom: 8px; margin-top: 25px; }
+
+        input { width: 100%; padding: 16px; box-sizing: border-box; margin-bottom: 20px; border: 2px solid #ddd; border-radius: 14px; font-size: 18px; text-align: center; }
+        .status-bar { display: flex; justify-content: space-between; background: var(--deep-purple); padding: 15px; border-radius: 12px; margin-bottom: 20px; color: white; font-weight: bold; }
+        
+        /* Game Buttons */
+        .step-btn { display: block; width: 100%; padding: 15px; margin: 10px 0; background: #fff; border: 2px solid #d1c4e9; border-radius: 12px; cursor: pointer; text-align: left; font-size: 1em; }
+        .step-btn.correct { background: #e8f5e9; border-color: #4caf50; }
+        .step-btn.wrong { background: #ffebee; border-color: #f44336; }
+
+        /* Quiz UI */
+        .scenario-box { background: #fff9db; padding: 20px; border-radius: 12px; border-left: 6px solid #f1c40f; margin-bottom: 20px; font-size: 1.05em; }
+        .quiz-option-container { display: flex; gap: 10px; }
+        .quiz-option { flex: 1; padding: 15px; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; color: white; }
+
+        /* Knowledge Zone */
+        .knowledge-item { margin-bottom: 20px; background: #fafafa; padding: 15px; border-radius: 12px; }
+        .symbol { font-weight: bold; color: var(--deep-purple); font-family: 'serif'; font-size: 1.2em; }
+        .ref-box { background: #eee; padding: 15px; border-radius: 10px; font-size: 0.85em; margin-top: 30px; line-height: 1.5; }
+
+        .btn-main { background: var(--primary-purple); color: white; border: none; padding: 16px; border-radius: 12px; cursor: pointer; font-size: 1.1em; font-weight: bold; width: 100%; margin-top: 10px; }
     </style>
 </head>
 <body>
 
-<div class="card">
-    <h2>🔬 นักสืบระบาดวิทยา</h2>
-    
-    <div class="instruction">
-        <strong>โจทย์:</strong> คุณได้รับมอบหมายให้ตรวจสอบว่า "ยาชนิดใหม่" ลดระดับน้ำตาลในเลือดได้ดีกว่า "ยาเดิม" หรือไม่? จงเรียงลำดับขั้นตอนการทดสอบสมมติฐานให้ถูกต้อง
-    </div>
-
-    <div class="status-bar">
-        <span>เวลา: <span id="timer">0</span> วินาที</span>
-        <span>คะแนน: <span id="score">0</span></span>
+<div class="card" id="capture-area">
+    <div id="setup-zone" class="active">
+        <h2>🔬 Hypothesis Hero</h2>
+        <p style="text-align:center; color:#666;">เรียนรู้การทดสอบสมมติฐานทางสาธารณสุข</p>
+        <input type="text" id="player-name-input" placeholder="กรอกชื่อ-นามสกุล ของท่าน">
+        <button class="btn-main" onclick="startSortingGame()">เริ่มบทเรียน</button>
     </div>
 
     <div id="game-zone">
+        <div class="status-bar">
+            <span>👤 <span id="display-name"></span></span>
+            <span>⏱️ <span id="timer">0</span> วิ</span>
+            <span>🏆 <span id="score">0</span></span>
+        </div>
+        <h3 style="text-align:center;">ด่าน 1: เรียงลำดับขั้นตอน</h3>
         <div id="options-list"></div>
     </div>
 
-    <div id="decision-zone" class="decision-box">
-        <p><strong>ขั้นสุดท้าย:</strong> ผลคำนวณได้ P-value = 0.04 และกำหนด α = 0.05 คุณจะทำอย่างไร?</p>
-        <button class="step-btn" onclick="finalDecision(true)">ปฏิเสธ H₀ (ยาใหม่ดีกว่าอย่างมีนัยสำคัญ)</button>
-        <button class="step-btn" onclick="finalDecision(false)">ยอมรับ H₀ (ยาใหม่ไม่แตกต่างจากยาเดิม)</button>
+    <div id="quiz-zone">
+        <div class="status-bar">
+            <span>🏆 คะแนน: <span id="quiz-score-display">0</span></span>
+            <span>ข้อ: <span id="quiz-count">1</span>/6</span>
+        </div>
+        <h3 style="text-align:center;">ด่าน 2: การตัดสินใจทางสถิติ</h3>
+        <div class="scenario-box" id="scenario-text"></div>
+        <div class="quiz-option-container">
+            <button class="quiz-option" style="background:#673ab7;" onclick="handleQuizAnswer(true)">ปฏิเสธสมมุติฐาน H₀</button>
+            <button class="quiz-option" style="background:#9575cd;" onclick="handleQuizAnswer(false)">ยอมรับสมมุติฐาน H₀</button>
+        </div>
     </div>
 
-    <div id="message"></div>
-    <button id="restart-btn" class="btn-action btn-restart" style="display:none;" onclick="startGame()">เริ่มเกมใหม่</button>
+    <div id="result-zone">
+        <div style="text-align:center; padding: 25px; border: 3px double var(--primary-purple); border-radius: 20px;">
+            <h2>ยินดีด้วย! ภารกิจสำเร็จ</h2>
+            <p>ผู้เข้าเรียน: <span id="res-name" style="font-weight:bold;"></span></p>
+            <div style="font-size: 4em; font-weight:bold; color:var(--deep-purple);" id="total-score">0</div>
+            <p>คะแนนรวมที่ได้</p>
+        </div>
+        <button class="btn-main" style="background:#00acc1;" onclick="saveAsImage()">💾 บันทึกรูปภาพผลคะแนน</button>
+        <button class="btn-main" style="background:#9c27b0;" onclick="showKnowledge()">📖 อ่านสรุปความรู้ (ฉบับสมบูรณ์)</button>
+        <button class="btn-main" style="background:#b0bec5;" onclick="location.reload()">กลับหน้าแรก</button>
+    </div>
+
+    <div id="knowledge-zone">
+        <h2>📖 สรุปความรู้ทางสถิติ</h2>
+        
+        <h3>1. การตั้งสมมติฐาน (Hypothesis Setting)</h3>
+        <div class="knowledge-item">
+            <p>• <span class="symbol">H<sub>0</sub></span> (Null Hypothesis): สมมติฐานว่าง ระบุว่า <b>"ไม่มีความแตกต่าง"</b> หรือไม่มีความสัมพันธ์</p>
+            <p>• <span class="symbol">H<sub>1</sub></span> (Alternative Hypothesis): สมมติฐานทางเลือก ระบุว่า <b>"มีความแตกต่าง"</b> (สิ่งที่ผู้วิจัยต้องการพิสูจน์)</p>
+        </div>
+
+        <h3>2. การตัดสินใจทางสถิติ (Statistical Decision)</h3>
+        <div class="knowledge-item">
+            <p>เราเปรียบเทียบค่า <b>P-value</b> กับระดับนัยสำคัญ <span class="symbol">&alpha;</span> (Significance Level):</p>
+            <p>• หาก <span class="symbol">P &le; &alpha;</span> : <b>ปฏิเสธ H<sub>0</sub></b> <br><small>(แปลว่า ผลลัพธ์มีความแตกต่างอย่างมีนัยสำคัญทางสถิติ)</small></p>
+            <p>• หาก <span class="symbol">P > &alpha;</span> : <b>ยอมรับ H<sub>0</sub></b> <br><small>(แปลว่า ผลลัพธ์ไม่มีความแตกต่างอย่างมีนัยสำคัญทางสถิติ)</small></p>
+        </div>
+
+        <div class="ref-box">
+            <strong>เอกสารอ้างอิง (APA 7th Edition)</strong><br>
+            Daniel, W. W., & Cross, C. L. (2018). <em>Biostatistics: A foundation for analysis in the health sciences</em> (11th ed.). Wiley.<br>
+            Rosner, B. (2015). <em>Fundamentals of biostatistics</em> (8th ed.). Cengage Learning.<br>
+            สำนักงานกองทุนสนับสนุนการสร้างเสริมสุขภาพ. (2566). <em>คู่มือการใช้งานสถิติในงานสาธารณสุขชุมชน.</em> กรุงเทพฯ: สสส.
+        </div>
+        <button class="btn-main" onclick="toggleZone('result-zone')">กลับหน้าสรุปคะแนน</button>
+    </div>
 </div>
 
 <script>
     const correctSequence = [
-        "1. กำหนดสมมติฐาน H₀ และ H₁",
-        "2. กำหนดระดับนัยสำคัญ (α)",
-        "3. เลือกสถิติที่เหมาะสม (เช่น t-test)",
-        "4. คำนวณค่าสถิติและหาค่า P-value",
-        "5. ตัดสินใจทางสถิติ (Compare P vs α)",
-        "6. สรุปผลลัพธ์ในบริบทสาธารณสุข"
+        "กำหนดสมมุติฐานว่าง (H₀) และสมมุติฐานทางเลือก (H₁)",
+        "เลือกสถิติที่ใช้ทดสอบ (Test Statistic)",
+        "กำหนดระดับนัยสำคัญ (α)",
+        "คำนวณค่าสถิติและค่า P-value",
+        "ตัดสินใจทางสถิติ (Statistical Decision)",
+        "สรุปผลลัพธ์ในบริบทของงานสาธารณสุข"
     ];
 
-    let currentStep = 0;
-    let score = 0;
-    let seconds = 0;
-    let timerHandle = null;
+    const scenarios = [
+        { desc: "<b>กรณีวัคซีน:</b> P-value = 0.03 (กำหนด &alpha; = 0.05)", ans: true },
+        { desc: "<b>กรณีโรคเบาหวาน:</b> P-value = 0.15 (กำหนด &alpha; = 0.05)", ans: false },
+        { desc: "<b>กรณีไข้เลือดออก:</b> P-value = 0.001 (กำหนด &alpha; = 0.01)", ans: true },
+        { desc: "<b>กรณีโรคระบาด:</b> P-value = 0.07 (กำหนด &alpha; = 0.05)", ans: false },
+        { desc: "<b>กรณีความดันโลหิต:</b> P-value = 0.04 (กำหนด &alpha; = 0.05)", ans: true },
+        { desc: "<b>กรณีแอปสุขภาพ:</b> P-value = 0.25 (กำหนด &alpha; = 0.10)", ans: false }
+    ];
 
-    function startGame() {
-        currentStep = 0;
-        score = 0;
-        seconds = 0;
-        document.getElementById('score').innerText = score;
-        document.getElementById('message').innerText = "";
-        document.getElementById('decision-zone').style.display = "none";
-        document.getElementById('restart-btn').style.display = "none";
-        document.getElementById('options-list').style.display = "block";
-        
-        clearInterval(timerHandle);
+    let playerName = "", score = 0, seconds = 0, currentStep = 0, currentQuizIndex = 0, timerHandle = null;
+
+    function toggleZone(id) {
+        document.querySelectorAll('.card > div').forEach(z => z.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function startSortingGame() {
+        playerName = document.getElementById('player-name-input').value.trim();
+        if (!playerName) return alert("กรุณากรอกชื่อ");
+        toggleZone('game-zone');
+        document.getElementById('display-name').innerText = playerName;
         timerHandle = setInterval(() => {
             seconds++;
             document.getElementById('timer').innerText = seconds;
+            if (seconds > 10) { score -= 2; document.getElementById('score').innerText = score; }
         }, 1000);
-
         renderOptions();
     }
 
     function renderOptions() {
         const listDiv = document.getElementById('options-list');
         listDiv.innerHTML = "";
-        
-        // Shuffle labels for the buttons
-        let shuffled = [...correctSequence].sort(() => Math.random() - 0.5);
-        
-        shuffled.forEach(text => {
+        [...correctSequence].sort(() => Math.random() - 0.5).forEach(text => {
             const btn = document.createElement('button');
             btn.className = 'step-btn';
             btn.innerText = text;
-            btn.onclick = () => checkStep(text, btn);
+            btn.onclick = () => {
+                if (text === correctSequence[currentStep]) {
+                    btn.classList.add('correct'); btn.disabled = true;
+                    currentStep++; score += 100;
+                    if (currentStep === correctSequence.length) { clearInterval(timerHandle); toggleZone('quiz-zone'); loadScenario(); }
+                } else { btn.classList.add('wrong'); setTimeout(() => btn.classList.remove('wrong'), 500); }
+                document.getElementById('score').innerText = score;
+                document.getElementById('quiz-score-display').innerText = score;
+            };
             listDiv.appendChild(btn);
         });
     }
 
-    function checkStep(selectedText, btn) {
-        if (selectedText === correctSequence[currentStep]) {
-            btn.classList.add('correct');
-            btn.disabled = true;
-            currentStep++;
-            score += 100;
-            document.getElementById('message').innerText = "ถูกต้อง! ต่อไปครับ";
-            document.getElementById('message').style.color = "green";
-            
-            if (currentStep === correctSequence.length) {
-                clearInterval(timerHandle);
-                document.getElementById('options-list').style.display = "none";
-                document.getElementById('decision-zone').style.display = "block";
-                document.getElementById('message').innerText = "ด่านสุดท้าย!";
-            }
-        } else {
-            btn.classList.add('wrong');
-            score = Math.max(0, score - 50);
-            document.getElementById('message').innerText = "ลำดับยังไม่ถูก ลองใหม่นะครับ";
-            document.getElementById('message').style.color = "red";
-            setTimeout(() => btn.classList.remove('wrong'), 500);
-        }
-        document.getElementById('score').innerText = score;
+    function loadScenario() {
+        if (currentQuizIndex < scenarios.length) {
+            document.getElementById('quiz-count').innerText = currentQuizIndex + 1;
+            document.getElementById('scenario-text').innerHTML = scenarios[currentQuizIndex].desc;
+        } else { showResult(); }
     }
 
-    function finalDecision(isReject) {
-        if (isReject) {
-            score += 200;
-            document.getElementById('message').innerText = "เก่งมาก! เพราะ P < 0.05 เราจึง Reject H₀";
-            document.getElementById('message').style.color = "green";
-        } else {
-            score -= 100;
-            document.getElementById('message').innerText = "ยังไม่ถูก P < 0.05 ต้องปฏิเสธ H₀ นะครับ";
-            document.getElementById('message').style.color = "red";
-        }
-        document.getElementById('score').innerText = score;
-        document.getElementById('restart-btn').style.display = "block";
+    function handleQuizAnswer(userAns) {
+        if (userAns === scenarios[currentQuizIndex].ans) score += 100;
+        currentQuizIndex++;
+        document.getElementById('quiz-score-display').innerText = score;
+        loadScenario();
     }
 
-    // เริ่มเกมครั้งแรกเมื่อโหลดหน้าเว็บ
-    window.onload = startGame;
+    function showResult() {
+        toggleZone('result-zone');
+        document.getElementById('res-name').innerText = playerName;
+        document.getElementById('total-score').innerText = score;
+    }
+
+    function showKnowledge() { toggleZone('knowledge-zone'); }
+
+    function saveAsImage() {
+        const area = document.getElementById('capture-area');
+        html2canvas(area).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `คะแนน_${playerName}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+    }
 </script>
 
 </body>
